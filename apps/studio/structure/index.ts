@@ -2,14 +2,23 @@ import type {
   StructureBuilder,
   StructureResolverContext,
 } from 'sanity/structure'
+import { LuLanguages } from 'react-icons/lu'
 import HomepageItem from './structure-items/homepage'
 import JournalItem from './structure-items/journal'
 import PagesItem, { PAGE_STRUCTURE_TYPES } from './structure-items/pages'
 import ProjectsItem from './structure-items/projects'
 import SettingsItem from './structure-items/settings'
-import { SINGLETON_TYPES } from '../constants'
+import {
+  SINGLETON_TYPES,
+  STUDIO_LANGUAGES,
+  type StudioLanguage,
+} from '../constants'
 import { PageTypeName, PluginDocumentType } from '@portfolio/types/base'
-import type { StructureOptions } from './structure-items/localised-list'
+
+export interface StructureOptions {
+  /** Workspace has document-level translations enabled. */
+  i18n?: boolean
+}
 
 const EXCLUDED_TYPES = new Set<string>([
   ...Array.from(SINGLETON_TYPES),
@@ -20,21 +29,53 @@ const EXCLUDED_TYPES = new Set<string>([
   PluginDocumentType.TranslationMetadata as string,
 ])
 
+/**
+ * The content tree, shared by both shapes of the structure. Without a language
+ * it lists every document (workspaces without translations); with one, every
+ * list is filtered to that language.
+ */
+const contentItems = (
+  S: StructureBuilder,
+  context: StructureResolverContext,
+  language?: StudioLanguage
+) => [
+  HomepageItem(S, context, language),
+  PagesItem(S, context, language),
+  S.divider(),
+  ProjectsItem(S, language),
+  JournalItem(S, language),
+]
+
+/** One root entry per language, each opening the same filtered tree. */
+const LanguageItem = (
+  S: StructureBuilder,
+  context: StructureResolverContext,
+  language: StudioLanguage
+) =>
+  S.listItem()
+    .title(language.title)
+    .id(`language-${language.id}`)
+    .icon(LuLanguages)
+    .child(
+      S.list()
+        .title(language.title)
+        .id(`content-${language.id}`)
+        .items(contentItems(S, context, language))
+    )
+
 const structure = (
   S: StructureBuilder,
   context: StructureResolverContext,
-  options: StructureOptions = {}
+  { i18n = false }: StructureOptions = {}
 ) =>
   S.list()
     .title('Content')
     .items([
       SettingsItem(S),
       S.divider(),
-      HomepageItem(S, context, options),
-      PagesItem(S, context, options),
-      S.divider(),
-      ProjectsItem(S, options),
-      JournalItem(S, options),
+      ...(i18n
+        ? STUDIO_LANGUAGES.map(language => LanguageItem(S, context, language))
+        : contentItems(S, context)),
       ...S.documentTypeListItems().filter(
         item => !EXCLUDED_TYPES.has(String(item.getId()))
       ),

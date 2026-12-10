@@ -8,9 +8,13 @@ import { lucideIconPicker } from '@fredcorr/sanity-plugin-lucide-icon-picker'
 import { media } from 'sanity-plugin-media'
 import { unsplashImageAsset } from 'sanity-plugin-asset-source-unsplash'
 import structure from './structure'
-import { SINGLETON_ACTIONS, SINGLETON_TYPES } from './constants'
+import {
+  SINGLETON_ACTIONS,
+  SINGLETON_TYPES,
+  STUDIO_LANGUAGES,
+} from './constants'
 import { dashboardWidgets } from './dashboard'
-import { Locale, PageTypeName, SanityDataset } from '@portfolio/types/base'
+import { PageTypeName, SanityDataset } from '@portfolio/types/base'
 import { documentInternationalization } from '@sanity/document-internationalization'
 import {
   withI18nFields,
@@ -18,7 +22,6 @@ import {
 } from './schemas/compositions/i18n-fields'
 import { prefixTranslationSlug } from './utils/prefix-translation-slug'
 import { DeleteTranslationAction } from './utils/delete-translation-action'
-import { NavbarWithLocaleSwitch } from './components/studio-locale-switch'
 
 if (!process.env.SANITY_STUDIO_PROJECT_ID) {
   throw new Error('Missing SANITY_STUDIO_PROJECT_ID environment variable')
@@ -70,12 +73,6 @@ interface StudioWorkspaceOptions {
 
 const TRANSLATABLE_TYPES: string[] = Object.values(PageTypeName)
 
-const SUPPORTED_LANGUAGES = [
-  // English first: it is the default, so it leads every Create menu.
-  { id: Locale.English, title: 'English' },
-  { id: Locale.Italian, title: 'Italiano' },
-]
-
 /**
  * A translatable type's own template creates a document with no `language`.
  * With translations on, only the plugin's per-language templates
@@ -92,7 +89,7 @@ const LANGUAGELESS_TEMPLATE_IDS: ReadonlySet<string> = new Set(
 const SINGLETON_TEMPLATE_IDS: ReadonlySet<string> = new Set(
   Array.from(SINGLETON_TYPES).flatMap(type => [
     type,
-    ...SUPPORTED_LANGUAGES.map(language => `${type}-${language.id}`),
+    ...STUDIO_LANGUAGES.map(language => `${type}-${language.id}`),
   ])
 )
 
@@ -140,7 +137,8 @@ const createWorkspace = ({
     ...(i18n
       ? [
           documentInternationalization({
-            supportedLanguages: SUPPORTED_LANGUAGES,
+            // English first, so it leads every Create menu.
+            supportedLanguages: [...STUDIO_LANGUAGES],
             schemaTypes: TRANSLATABLE_TYPES,
             languageField: LANGUAGE_FIELD,
             callback: prefixTranslationSlug,
@@ -192,11 +190,6 @@ const createWorkspace = ({
   schema: {
     types: i18n ? withI18nFields(schemaTypes) : schemaTypes,
   },
-
-  // The content-language switch that filters every document list.
-  ...(i18n
-    ? { studio: { components: { navbar: NavbarWithLocaleSwitch } } }
-    : {}),
 })
 
 const WORKSPACES: Record<SanityDataset, StudioWorkspaceOptions> = {
