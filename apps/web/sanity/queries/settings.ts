@@ -2,6 +2,7 @@ import groq from 'groq'
 import { GlobalItemsType, PageTypeName } from '@portfolio/types/base'
 import {
   LANGUAGE_FILTER,
+  localeVersion,
   PROJECTS_INDEX_FILTER,
   PUBLISHED_FILTER,
 } from './fragments'
@@ -15,16 +16,9 @@ export const SETTINGS_QUERY = groq`
       email,
       openForProjects,
       availabilityText,
-      // Each nav page resolved to its version in the requested locale: itself
-      // if it is already in that locale, else its published translation, else
-      // nothing — an untranslated page is left out of that locale's nav.
-      "navigationItems": (navigationItems[]->{
-        "item": select(
-          ${LANGUAGE_FILTER} => @,
-          *[_type == "translation.metadata" && references(^._id)][0]
-            .translations[language == $locale][0].value->
-        )
-      }.item)[
+      // Each nav page in the requested locale; an untranslated page is left
+      // out of that locale's nav.
+      "navigationItems": (navigationItems[]->${localeVersion})[
         defined(slug.current) &&
         ${PUBLISHED_FILTER}
       ]{
@@ -35,19 +29,12 @@ export const SETTINGS_QUERY = groq`
         // links to rather than its label ("Projects" / "Progetti").
         "isProjectsIndex": ${PROJECTS_INDEX_FILTER}
       },
-      // Internal links resolve to their version in the requested locale, the
-      // same way as the nav items above: itself, else its published
-      // translation, else nothing (the link is then left out of that locale).
+      // Internal links point to the page in the requested locale, like the
+      // nav items above.
       socialLinks[]{
         name,
         url,
-        "internal_ref": internal_ref->{
-          "item": select(
-            ${LANGUAGE_FILTER} => @,
-            *[_type == "translation.metadata" && references(^._id)][0]
-              .translations[language == $locale][0].value->
-          )
-        }.item{
+        "internal_ref": internal_ref->${localeVersion}{
           _id,
           title,
           slug

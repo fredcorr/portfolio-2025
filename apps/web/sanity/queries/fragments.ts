@@ -19,6 +19,20 @@ export const LANGUAGE_FILTER = 'coalesce(language, "en") == $locale'
  */
 export const PROJECTS_INDEX_FILTER = `_type == "${PageTypeName.Page}" && count(pageComponents[_type == "${ComponentTypeName.WorkIndex}"]) > 0`
 
+/**
+ * Resolves a dereferenced page to its version in the requested locale: the
+ * page itself if it is already in that locale, else its published
+ * translation, else null (the caller leaves it out). Append it to a
+ * dereference, e.g. `internal_ref->${localeVersion}{ _id, slug }`.
+ */
+export const localeVersion = groq`{
+  "item": select(
+    ${LANGUAGE_FILTER} => @,
+    *[_type == "translation.metadata" && references(^._id)][0]
+      .translations[language == $locale][0].value->
+  )
+}.item`
+
 export const imageFields = groq`
   alt,
   asset->{
