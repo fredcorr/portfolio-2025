@@ -77,8 +77,9 @@ const languageField = defineField({
   fieldset: baseDocumentFieldset.name,
   hidden: true,
   readOnly: true,
-  // No initial value on purpose: a new document's language is chosen from its
-  // Translations menu, and until then it counts as English (`documentLocale`).
+  // Every new document starts English. An Italian document is created as a
+  // translation, and the Translations menu sets its language.
+  initialValue: DEFAULT_LOCALE,
 })
 
 type SlugFieldDefinition = Extract<FieldDefinition, { type: 'slug' }>
