@@ -35,10 +35,19 @@ export const SETTINGS_QUERY = groq`
         // links to rather than its label ("Projects" / "Progetti").
         "isProjectsIndex": ${PROJECTS_INDEX_FILTER}
       },
+      // Internal links resolve to their version in the requested locale, the
+      // same way as the nav items above: itself, else its published
+      // translation, else nothing (the link is then left out of that locale).
       socialLinks[]{
         name,
         url,
         "internal_ref": internal_ref->{
+          "item": select(
+            ${LANGUAGE_FILTER} => @,
+            *[_type == "translation.metadata" && references(^._id)][0]
+              .translations[language == $locale][0].value->
+          )
+        }.item{
           _id,
           title,
           slug

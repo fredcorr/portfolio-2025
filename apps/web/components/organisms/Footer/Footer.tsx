@@ -107,8 +107,11 @@ const Footer: React.FC<FooterProps> = ({
                 <ul className="flex flex-col gap-2.5">
                   {socialLinks?.map((link, index) => {
                     const href = getLinkHref(link)
+                    // An internal link is labelled by the page it resolves to,
+                    // which is already in this locale; `name` is a single
+                    // Settings value and only labels external links.
                     const label =
-                      link?.name || link?.internal_ref?.title || link?.url
+                      link?.internal_ref?.title || link?.name || link?.url
                     const linkKey =
                       link?.internal_ref?._id ||
                       link?.url ||

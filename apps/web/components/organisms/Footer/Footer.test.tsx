@@ -86,3 +86,29 @@ test('renders its chrome in Italian on Italian pages', () => {
   assert.match(markup, /Torna su/)
   assert.match(markup, /Impostazioni cookie/)
 })
+
+test('labels an internal link with its page title, not the Settings name', () => {
+  const markup = renderToStaticMarkup(
+    withIntl(
+      <Footer
+        {...footerMock}
+        socialLinks={[
+          {
+            _key: 'privacy',
+            name: 'Privacy policy',
+            internal_ref: {
+              _id: 'privacy-it',
+              title: 'Informativa sulla privacy',
+              slug: { _type: 'slug', current: 'it/privacy' },
+            },
+          },
+        ]}
+      />,
+      Locale.Italian
+    )
+  )
+
+  assert.match(markup, /href="\/it\/privacy"/)
+  assert.match(markup, /Informativa sulla privacy/)
+  assert.ok(!markup.includes('Privacy policy'))
+})
