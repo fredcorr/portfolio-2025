@@ -11,6 +11,7 @@ import { getOpenGraphImage } from '@/utils/get-open-graph-image'
 import { getBreadcrumbSchema } from '@/utils/get-breadcrumb-schema'
 import { getPageSchemas } from '@/utils/get-page-schemas'
 import { getHreflangAlternates } from '@/utils/get-hreflang-alternates'
+import { getOpenGraphLocales } from '@/utils/get-open-graph-locales'
 import getSettings from '@/utils/get-settings'
 import {
   belongsToLocale,
@@ -106,7 +107,7 @@ export async function generateMetadata({
         title,
         description,
         url,
-        locale,
+        ...getOpenGraphLocales(locale, page),
         type: 'website',
         images: openGraphImages,
       },
