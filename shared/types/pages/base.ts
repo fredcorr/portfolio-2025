@@ -1,5 +1,5 @@
-import type { BaseDocument, SanityImage, SanitySlug } from '../sanity'
-import { ComponentTypeName, Locale } from '../base'
+import type { BaseDocument, SanityImage, SanitySlug } from "../sanity";
+import { ComponentTypeName, Locale } from "../base";
 import type {
   HomePageHeroComponent,
   ProjectListingComponent,
@@ -18,7 +18,7 @@ import type {
   WorkIndexComponent,
   JournalsFeedComponent,
   JournalsListingComponent,
-} from '../components'
+} from "../components";
 
 export type PageComponent =
   | HomePageHeroComponent
@@ -37,7 +37,7 @@ export type PageComponent =
   | AnimatedStraplineComponent
   | WorkIndexComponent
   | JournalsFeedComponent
-  | JournalsListingComponent
+  | JournalsListingComponent;
 
 /**
  * Compile-time guard: every `ComponentTypeName` must be represented in the
@@ -47,8 +47,8 @@ export type PageComponent =
  */
 const assertNever = <_T extends never>(): void => {
   /* type-level assertion only */
-}
-assertNever<Exclude<ComponentTypeName, PageComponent['_type']>>()
+};
+assertNever<Exclude<ComponentTypeName, PageComponent["_type"]>>();
 
 /**
  * One language version of a page, as listed by its `translation.metadata`
@@ -56,9 +56,9 @@ assertNever<Exclude<ComponentTypeName, PageComponent['_type']>>()
  * not guaranteed to exist in every locale.
  */
 export interface PageTranslation {
-  _id: string
-  language: Locale
-  slug: SanitySlug
+  _id: string;
+  language: Locale;
+  slug: SanitySlug;
 }
 
 /**
@@ -67,18 +67,18 @@ export interface PageTranslation {
  * every page variant that cached this list.
  */
 export interface PageTranslations {
-  _id: string
-  items: PageTranslation[]
+  _id: string;
+  items: PageTranslation[];
 }
 
 export interface BasePageDocument extends BaseDocument {
-  title?: string
-  slug?: SanitySlug
-  /** Optional until every existing document has been backfilled with `en`. */
-  language?: Locale
-  translations?: PageTranslations
-  showInNavigation?: boolean
-  seoTitle?: string
-  seoDescription?: string
-  seoImage?: SanityImage
+  title?: string;
+  slug?: SanitySlug;
+  /** Required in the Studio; every translatable document has one. */
+  language: Locale;
+  translations?: PageTranslations;
+  showInNavigation?: boolean;
+  seoTitle?: string;
+  seoDescription?: string;
+  seoImage?: SanityImage;
 }

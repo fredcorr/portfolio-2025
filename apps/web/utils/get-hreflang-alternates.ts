@@ -7,7 +7,7 @@ import { buildPageUrl } from '@/utils/slug'
 export const X_DEFAULT = 'x-default'
 
 export interface HreflangSource {
-  language?: Locale
+  language: Locale
   slug?: SanitySlug
   translations?: PageTranslations | null
 }
@@ -42,11 +42,11 @@ export const getHreflangAlternates = (
 
   const ownSlug = page.slug?.current
 
-  if (ownSlug) {
-    // Query data is untyped at runtime: anything but a supported locale is
-    // treated as English, matching `LANGUAGE_FILTER`.
-    const ownLocale = isLocale(page.language) ? page.language : DEFAULT_LOCALE
-    urls.set(ownLocale, buildPageUrl(siteUrl, ownSlug))
+  // Query data is untyped at runtime, so the language is checked rather than
+  // trusted. A page without a valid one is not given a guessed locale: it
+  // cannot have been served by `LANGUAGE_FILTER` in the first place.
+  if (ownSlug && isLocale(page.language)) {
+    urls.set(page.language, buildPageUrl(siteUrl, ownSlug))
   }
 
   const alternates: Record<string, string> = Object.fromEntries(urls)

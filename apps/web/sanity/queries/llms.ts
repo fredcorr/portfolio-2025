@@ -1,10 +1,10 @@
 import groq from 'groq'
-import { PageTypeName, GlobalItemsType } from '@portfolio/types/base'
+import { PageTypeName, GlobalItemsType, Locale } from '@portfolio/types/base'
 import { PUBLISHED_FILTER } from './fragments'
 
 // llms.txt describes the English site only; translations are reachable from
 // each page's hreflang alternates.
-const ENGLISH_FILTER = 'coalesce(language, "en") == "en"'
+const ENGLISH_FILTER = `language == "${Locale.English}"`
 
 const PAGE_TYPE_FILTER = [
   PageTypeName.HomePage,

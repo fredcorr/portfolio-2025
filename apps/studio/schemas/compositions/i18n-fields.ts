@@ -50,16 +50,20 @@ const TRANSLATION_EXCLUDED_FIELDS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * A document with no `language` predates localisation and is English. The
- * plugin lets an editor set it per document, so nothing needs backfilling.
+ * The document's language, or `undefined` when it has none.
+ *
+ * Every translatable document is created through one of the plugin's
+ * per-language templates, which set `language` on creation, and the field is
+ * required — so a missing value is a document that fails validation, never an
+ * implicit English one. Callers decide how to report it.
  */
-export const documentLocale = (document: unknown): Locale => {
+export const documentLocale = (document: unknown): Locale | undefined => {
   const language =
     document !== null && typeof document === 'object'
       ? (document as Record<string, unknown>)[LANGUAGE_FIELD]
       : undefined
 
-  return isLocale(language) ? language : DEFAULT_LOCALE
+  return isLocale(language) ? language : undefined
 }
 
 const defaultSlugify = (value: string) =>
@@ -77,8 +81,16 @@ const languageField = defineField({
   fieldset: baseDocumentFieldset.name,
   hidden: true,
   readOnly: true,
-  // No initial value on purpose: a new document's language is chosen from its
-  // Translations menu, and until then it counts as English (`documentLocale`).
+  // No initial value here: the plugin's per-language templates set it when the
+  // document is created, and a translation gets it from the Translations menu.
+  // Hidden fields are still validated, so a document without one cannot be
+  // published.
+  validation: rule =>
+    rule.custom(value =>
+      isLocale(value)
+        ? true
+        : 'This document has no language. Create documents from a language-specific option (e.g. "English Page"), or add it as a translation from the Translations menu.'
+    ),
 })
 
 type SlugFieldDefinition = Extract<FieldDefinition, { type: 'slug' }>
@@ -111,11 +123,17 @@ const localiseSlugField = (field: SlugFieldDefinition): SlugFieldDefinition => {
   const baseSlugify: SlugifierFn =
     field.options?.slugify ?? (source => defaultSlugify(source))
 
-  const slugify: SlugifierFn = async (source, schemaType, context) =>
-    localiseSlug(
-      await baseSlugify(source, schemaType, context),
-      documentLocale(context.parent)
-    )
+  const slugify: SlugifierFn = async (source, schemaType, context) => {
+    const locale = documentLocale(context.parent)
+
+    if (!locale) {
+      throw new Error(
+        'This document has no language, so its slug cannot be localised.'
+      )
+    }
+
+    return localiseSlug(await baseSlugify(source, schemaType, context), locale)
+  }
 
   return {
     ...field,
@@ -129,6 +147,11 @@ const localiseSlugField = (field: SlugFieldDefinition): SlugFieldDefinition => {
         }
 
         const locale = documentLocale(context.document)
+
+        // Reported once, by the `language` field's own validation.
+        if (!locale) {
+          return true
+        }
 
         return slugMatchesLocale(current, locale) || slugLocaleMessage(locale)
       }),

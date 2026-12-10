@@ -5,7 +5,7 @@ import type { CmsPages } from '@portfolio/types/pages'
 
 import { getPageSchemas } from './get-page-schemas'
 
-const contactPage = (language?: Locale) =>
+const contactPage = (language: Locale) =>
   ({
     _id: 'contact',
     _type: PageTypeName.ContactPage,
@@ -13,9 +13,9 @@ const contactPage = (language?: Locale) =>
     title: 'Contatti',
     slug: {
       _type: 'slug',
-      current: language ? `${language}/contact` : 'contact',
+      current: language === Locale.English ? 'contact' : `${language}/contact`,
     },
-    ...(language && { language }),
+    language,
   }) as unknown as CmsPages
 
 test('page schemas carry the page language', () => {
@@ -28,8 +28,11 @@ test('page schemas carry the page language', () => {
   assert.equal((entry.schema as { inLanguage?: string }).inLanguage, 'it')
 })
 
-test('a page without a language field is English', () => {
-  const [entry] = getPageSchemas('https://example.com', contactPage())
+test('an English page is marked English', () => {
+  const [entry] = getPageSchemas(
+    'https://example.com',
+    contactPage(Locale.English)
+  )
 
   assert.equal((entry.schema as { inLanguage?: string }).inLanguage, 'en')
 })

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 
-import { PageTypeName } from '@portfolio/types/base'
+import { Locale, PageTypeName } from '@portfolio/types/base'
 import type { ArticlePageDocument, PageDocument } from '@portfolio/types/pages'
 import type { SanityImage } from '@portfolio/types/sanity'
 
@@ -12,6 +12,7 @@ const baseDocumentFields = {
   _createdAt: '2026-01-01T00:00:00Z',
   _updatedAt: '2026-01-01T00:00:00Z',
   _rev: 'rev-1',
+  language: Locale.English,
 }
 
 const makePage = (overrides: Partial<PageDocument> = {}): PageDocument => ({

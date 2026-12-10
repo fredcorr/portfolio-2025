@@ -70,6 +70,32 @@ interface StudioWorkspaceOptions {
 
 const TRANSLATABLE_TYPES: string[] = Object.values(PageTypeName)
 
+const SUPPORTED_LANGUAGES = [
+  // English first: it is the default, so it leads every Create menu.
+  { id: Locale.English, title: 'English' },
+  { id: Locale.Italian, title: 'Italiano' },
+]
+
+/**
+ * A translatable type's own template creates a document with no `language`.
+ * With translations on, only the plugin's per-language templates
+ * (`page-en`, `page-it`, …) may create one, so these are hidden everywhere.
+ */
+const LANGUAGELESS_TEMPLATE_IDS: ReadonlySet<string> = new Set(
+  TRANSLATABLE_TYPES
+)
+
+/**
+ * Singletons are never created from the global Create menu — including their
+ * per-language templates, which carry a different id from the type.
+ */
+const SINGLETON_TEMPLATE_IDS: ReadonlySet<string> = new Set(
+  Array.from(SINGLETON_TYPES).flatMap(type => [
+    type,
+    ...SUPPORTED_LANGUAGES.map(language => `${type}-${language.id}`),
+  ])
+)
+
 /**
  * Every dataset shares every plugin, schema and document rule — only the
  * dataset, the preview target and whether translations are enabled differ.
@@ -114,17 +140,13 @@ const createWorkspace = ({
     ...(i18n
       ? [
           documentInternationalization({
-            supportedLanguages: [
-              { id: Locale.English, title: 'English' },
-              { id: Locale.Italian, title: 'Italiano' },
-            ],
+            supportedLanguages: SUPPORTED_LANGUAGES,
             schemaTypes: TRANSLATABLE_TYPES,
             languageField: LANGUAGE_FIELD,
             callback: prefixTranslationSlug,
-            // One "Create" entry per type: the plugin's per-language templates
-            // would list every type twice. A new document's language is set
-            // from its Translations menu instead.
-            addTemplates: false,
+            // `addTemplates` is left on: new documents are created through the
+            // per-language templates, so they have a language from the start.
+            // `newDocumentOptions` below removes the language-less duplicates.
           }),
         ]
       : []),
@@ -135,12 +157,18 @@ const createWorkspace = ({
 
   document: {
     newDocumentOptions: (prev, { creationContext }) => {
+      const options = i18n
+        ? prev.filter(
+            template => !LANGUAGELESS_TEMPLATE_IDS.has(template.templateId)
+          )
+        : prev
+
       if (creationContext.type === 'global') {
-        return prev.filter(
-          template => !SINGLETON_TYPES.has(template.templateId || '')
+        return options.filter(
+          template => !SINGLETON_TEMPLATE_IDS.has(template.templateId)
         )
       }
-      return prev
+      return options
     },
     actions: (prev, context) => {
       // Deleting a translation through the plugin's action also removes it

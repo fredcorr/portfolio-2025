@@ -1,15 +1,15 @@
 import groq from 'groq'
-import { ComponentTypeName, PageTypeName } from '@portfolio/types/base'
+import { ComponentTypeName, Locale, PageTypeName } from '@portfolio/types/base'
 
 export const PUBLISHED_FILTER = '!(_id in path("drafts.**"))'
 
 /**
  * Restricts a set to the requested locale, passed as the `$locale` query
- * param. Documents created before translations existed have no `language` and
- * are English. Every language-scoped query composes this, so the rule — and
- * the missing-means-English default — lives in one place.
+ * param. Every translatable document has a `language` (the Studio requires
+ * it), so there is no default to fall back on. Every language-scoped query
+ * composes this, so the rule lives in one place.
  */
-export const LANGUAGE_FILTER = 'coalesce(language, "en") == $locale'
+export const LANGUAGE_FILTER = 'language == $locale'
 
 /**
  * Matches the projects index page: the generic page that hosts the
@@ -63,10 +63,10 @@ export const translationsFields = groq`
  */
 export const editionNumberExpression = groq`count(*[
   _type == "article" &&
-  coalesce(language, "en") == "en" &&
+  language == "${Locale.English}" &&
   _createdAt <= coalesce(
     *[_type == "translation.metadata" && references(^.^._id)][0]
-      .translations[language == "en"][0].value->._createdAt,
+      .translations[language == "${Locale.English}"][0].value->._createdAt,
     ^._createdAt
   )
 ])`
