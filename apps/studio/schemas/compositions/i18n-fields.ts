@@ -50,20 +50,16 @@ const TRANSLATION_EXCLUDED_FIELDS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * The document's language, or `undefined` when it has none.
- *
- * Every translatable document is created through one of the plugin's
- * per-language templates, which set `language` on creation, and the field is
- * required — so a missing value is a document that fails validation, never an
- * implicit English one. Callers decide how to report it.
+ * The document's language. English is the default language, so a document
+ * whose `language` is not set yet (e.g. mid-creation) is treated as English.
  */
-export const documentLocale = (document: unknown): Locale | undefined => {
+export const documentLocale = (document: unknown): Locale => {
   const language =
     document !== null && typeof document === 'object'
       ? (document as Record<string, unknown>)[LANGUAGE_FIELD]
       : undefined
 
-  return isLocale(language) ? language : undefined
+  return isLocale(language) ? language : DEFAULT_LOCALE
 }
 
 const defaultSlugify = (value: string) =>
@@ -123,17 +119,11 @@ const localiseSlugField = (field: SlugFieldDefinition): SlugFieldDefinition => {
   const baseSlugify: SlugifierFn =
     field.options?.slugify ?? (source => defaultSlugify(source))
 
-  const slugify: SlugifierFn = async (source, schemaType, context) => {
-    const locale = documentLocale(context.parent)
-
-    if (!locale) {
-      throw new Error(
-        'This document has no language, so its slug cannot be localised.'
-      )
-    }
-
-    return localiseSlug(await baseSlugify(source, schemaType, context), locale)
-  }
+  const slugify: SlugifierFn = async (source, schemaType, context) =>
+    localiseSlug(
+      await baseSlugify(source, schemaType, context),
+      documentLocale(context.parent)
+    )
 
   return {
     ...field,
@@ -147,11 +137,6 @@ const localiseSlugField = (field: SlugFieldDefinition): SlugFieldDefinition => {
         }
 
         const locale = documentLocale(context.document)
-
-        // Reported once, by the `language` field's own validation.
-        if (!locale) {
-          return true
-        }
 
         return slugMatchesLocale(current, locale) || slugLocaleMessage(locale)
       }),
