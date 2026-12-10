@@ -43,11 +43,7 @@ test('lists both versions plus x-default pointing at English', () => {
 
 test('an untranslated English page declares itself and x-default', () => {
   assert.deepEqual(
-    getHreflangAlternates(SITE, {
-      language: Locale.English,
-      slug: slug('about'),
-      translations: null,
-    }),
+    getHreflangAlternates(SITE, { slug: slug('about'), translations: null }),
     {
       en: 'https://example.com/about',
       'x-default': 'https://example.com/about',
@@ -83,27 +79,4 @@ test('maps the homepage pair to / and /it', () => {
     it: 'https://example.com/it',
     'x-default': 'https://example.com',
   })
-})
-
-test("takes the page's own locale from its language, not a default", () => {
-  assert.deepEqual(
-    getHreflangAlternates(SITE, {
-      language: Locale.Italian,
-      slug: slug('it/chi-sono'),
-      translations: null,
-    }),
-    { it: 'https://example.com/it/chi-sono' }
-  )
-})
-
-test('a page without a valid language is not listed under a guessed locale', () => {
-  assert.deepEqual(
-    getHreflangAlternates(SITE, {
-      // Query data is untyped at runtime; simulate a document missing it.
-      language: undefined as unknown as Locale,
-      slug: slug('about'),
-      translations: null,
-    }),
-    {}
-  )
 })

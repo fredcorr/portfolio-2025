@@ -15,6 +15,7 @@ import type {
 } from '@/types/json-schema'
 import { PageTypeName } from '@portfolio/types/base'
 import { buildPageUrl } from '@/utils/slug'
+import { documentLocale } from '@/utils/collect-cache-tags'
 
 export interface SchemaEntry {
   id: string
@@ -283,8 +284,8 @@ export const getPageSchemas = (
   }
 
   // Every schema built here describes the page itself, so all of them carry
-  // its language.
-  const inLanguage = page.language
+  // its language; a document from before translations existed is English.
+  const inLanguage = documentLocale(page.language)
 
   return schemas.map(({ id, schema }) => ({
     id,

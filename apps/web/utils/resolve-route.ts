@@ -1,4 +1,4 @@
-import type { Locale } from '@portfolio/types/base'
+import { DEFAULT_LOCALE, type Locale } from '@portfolio/types/base'
 import type { CmsPages } from '@portfolio/types/pages'
 import { fromCmsSlug, isLocale, toCmsSlug } from '@portfolio/utils/locale'
 import { locale as rootLocale } from 'next/root-params'
@@ -40,12 +40,13 @@ export const resolveRoute = async (
 }
 
 /**
- * A document only belongs to the locale its `language` says. Slugs already
+ * A document only belongs to the locale its `language` says (missing means
+ * English, for documents from before translations existed). Slugs already
  * carry the prefix, so a mismatch means a stale or hand-edited slug — serve a
  * 404 rather than an English page under `/it`.
  */
 export const belongsToLocale = (page: CmsPages, locale: Locale) =>
-  page.language === locale
+  (page.language ?? DEFAULT_LOCALE) === locale
 
 // Deliberately unguarded. Cache Components requires at least one param, so the
 // old `catch → return []` is no longer legal. Letting the error propagate is

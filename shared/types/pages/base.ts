@@ -74,8 +74,8 @@ export interface PageTranslations {
 export interface BasePageDocument extends BaseDocument {
   title?: string
   slug?: SanitySlug
-  /** Required in the Studio; every translatable document has one. */
-  language: Locale
+  /** Optional until every existing document has been backfilled with `en`. */
+  language?: Locale
   translations?: PageTranslations
   showInNavigation?: boolean
   seoTitle?: string

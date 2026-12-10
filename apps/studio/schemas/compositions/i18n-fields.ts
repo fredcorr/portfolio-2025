@@ -50,8 +50,8 @@ const TRANSLATION_EXCLUDED_FIELDS: ReadonlySet<string> = new Set([
 ])
 
 /**
- * The document's language. English is the default language, so a document
- * whose `language` is not set yet (e.g. mid-creation) is treated as English.
+ * A document with no `language` predates localisation and is English. The
+ * plugin lets an editor set it per document, so nothing needs backfilling.
  */
 export const documentLocale = (document: unknown): Locale => {
   const language =
@@ -77,16 +77,9 @@ const languageField = defineField({
   fieldset: baseDocumentFieldset.name,
   hidden: true,
   readOnly: true,
-  // No initial value here: the plugin's per-language templates set it when the
-  // document is created, and a translation gets it from the Translations menu.
-  // Hidden fields are still validated, so a document without one cannot be
-  // published.
-  validation: rule =>
-    rule.custom(value =>
-      isLocale(value)
-        ? true
-        : 'This document has no language. Create documents from a language-specific option (e.g. "English Page"), or add it as a translation from the Translations menu.'
-    ),
+  // Every new document starts English. An Italian document is created as a
+  // translation, and the Translations menu sets its language.
+  initialValue: DEFAULT_LOCALE,
 })
 
 type SlugFieldDefinition = Extract<FieldDefinition, { type: 'slug' }>

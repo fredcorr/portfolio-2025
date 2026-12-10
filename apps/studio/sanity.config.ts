@@ -74,21 +74,15 @@ interface StudioWorkspaceOptions {
 const TRANSLATABLE_TYPES: string[] = Object.values(PageTypeName)
 
 /**
- * A translatable type's own template creates a document with no `language`.
- * With translations on, only the plugin's per-language templates
- * (`page-en`, `page-it`, …) may create one, so these are hidden everywhere.
+ * The translation plugin adds templates for each translatable type: one per
+ * language (`page-en`, `page-it`, …) and `page-parameterized`. Only the
+ * language lists in the structure use them, so a document created under
+ * Italiano is Italian. Everywhere else, including the global Create menu,
+ * the type's own template is enough: it starts the document in English.
  */
-const LANGUAGELESS_TEMPLATE_IDS: ReadonlySet<string> = new Set(
-  TRANSLATABLE_TYPES
-)
-
-/**
- * Singletons are never created from the global Create menu — including their
- * per-language templates, which carry a different id from the type.
- */
-const SINGLETON_TEMPLATE_IDS: ReadonlySet<string> = new Set(
-  Array.from(SINGLETON_TYPES).flatMap(type => [
-    type,
+const LANGUAGE_TEMPLATE_IDS: ReadonlySet<string> = new Set(
+  TRANSLATABLE_TYPES.flatMap(type => [
+    `${type}-parameterized`,
     ...STUDIO_LANGUAGES.map(language => `${type}-${language.id}`),
   ])
 )
@@ -137,14 +131,14 @@ const createWorkspace = ({
     ...(i18n
       ? [
           documentInternationalization({
-            // English first, so it leads every Create menu.
+            // English first: it is the default language.
             supportedLanguages: [...STUDIO_LANGUAGES],
             schemaTypes: TRANSLATABLE_TYPES,
             languageField: LANGUAGE_FIELD,
             callback: prefixTranslationSlug,
-            // `addTemplates` is left on: new documents are created through the
-            // per-language templates, so they have a language from the start.
-            // `newDocumentOptions` below removes the language-less duplicates.
+            // `addTemplates` is left on for the structure's language lists;
+            // `newDocumentOptions` below keeps the templates out of every
+            // other Create menu.
           }),
         ]
       : []),
@@ -155,15 +149,17 @@ const createWorkspace = ({
 
   document: {
     newDocumentOptions: (prev, { creationContext }) => {
-      const options = i18n
-        ? prev.filter(
-            template => !LANGUAGELESS_TEMPLATE_IDS.has(template.templateId)
-          )
-        : prev
+      if (creationContext.type === 'structure') {
+        return prev
+      }
+
+      const options = prev.filter(
+        template => !LANGUAGE_TEMPLATE_IDS.has(template.templateId)
+      )
 
       if (creationContext.type === 'global') {
         return options.filter(
-          template => !SINGLETON_TEMPLATE_IDS.has(template.templateId)
+          template => !SINGLETON_TYPES.has(template.templateId)
         )
       }
       return options
