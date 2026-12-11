@@ -8,6 +8,7 @@ import JournalItem from './structure-items/journal'
 import PagesItem, { PAGE_STRUCTURE_TYPES } from './structure-items/pages'
 import ProjectsItem from './structure-items/projects'
 import SettingsItem from './structure-items/settings'
+import { languageTitle } from './structure-items/language'
 import {
   SINGLETON_TYPES,
   STUDIO_LANGUAGES,
@@ -46,7 +47,25 @@ const contentItems = (
   JournalItem(S, language),
 ]
 
-/** One root entry per language, each opening the same filtered tree. */
+/**
+ * Everything an editor works on: Settings, the content tree and any other
+ * types. With a language, the content tree is filtered to it; Settings and
+ * the other types have no language, so they are the same in every language.
+ */
+const allItems = (
+  S: StructureBuilder,
+  context: StructureResolverContext,
+  language?: StudioLanguage
+) => [
+  SettingsItem(S),
+  S.divider(),
+  ...contentItems(S, context, language),
+  ...S.documentTypeListItems().filter(
+    item => !EXCLUDED_TYPES.has(String(item.getId()))
+  ),
+]
+
+/** One root entry per language, each opening the whole content tree. */
 const LanguageItem = (
   S: StructureBuilder,
   context: StructureResolverContext,
@@ -58,27 +77,26 @@ const LanguageItem = (
     .icon(LuLanguages)
     .child(
       S.list()
-        .title(language.title)
+        .title(languageTitle('Content', language))
         .id(`content-${language.id}`)
-        .items(contentItems(S, context, language))
+        .items(allItems(S, context, language))
     )
 
+/**
+ * With translations, the root only picks the language; everything else sits
+ * under it. Without them, the root is the content list as before.
+ */
 const structure = (
   S: StructureBuilder,
   context: StructureResolverContext,
   { i18n = false }: StructureOptions = {}
 ) =>
-  S.list()
-    .title('Content')
-    .items([
-      SettingsItem(S),
-      S.divider(),
-      ...(i18n
-        ? STUDIO_LANGUAGES.map(language => LanguageItem(S, context, language))
-        : contentItems(S, context)),
-      ...S.documentTypeListItems().filter(
-        item => !EXCLUDED_TYPES.has(String(item.getId()))
-      ),
-    ])
+  i18n
+    ? S.list()
+        .title('Language')
+        .items(
+          STUDIO_LANGUAGES.map(language => LanguageItem(S, context, language))
+        )
+    : S.list().title('Content').items(allItems(S, context))
 
 export default structure
