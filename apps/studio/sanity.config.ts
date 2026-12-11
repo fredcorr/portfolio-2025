@@ -8,9 +8,13 @@ import { lucideIconPicker } from '@fredcorr/sanity-plugin-lucide-icon-picker'
 import { media } from 'sanity-plugin-media'
 import { unsplashImageAsset } from 'sanity-plugin-asset-source-unsplash'
 import structure from './structure'
-import { SINGLETON_ACTIONS, SINGLETON_TYPES } from './constants'
+import {
+  SINGLETON_ACTIONS,
+  SINGLETON_TYPES,
+  STUDIO_LANGUAGES,
+} from './constants'
 import { dashboardWidgets } from './dashboard'
-import { Locale, PageTypeName, SanityDataset } from '@portfolio/types/base'
+import { PageTypeName, SanityDataset } from '@portfolio/types/base'
 import { documentInternationalization } from '@sanity/document-internationalization'
 import {
   withI18nFields,
@@ -18,7 +22,6 @@ import {
 } from './schemas/compositions/i18n-fields'
 import { prefixTranslationSlug } from './utils/prefix-translation-slug'
 import { DeleteTranslationAction } from './utils/delete-translation-action'
-import { NavbarWithLocaleSwitch } from './components/studio-locale-switch'
 
 if (!process.env.SANITY_STUDIO_PROJECT_ID) {
   throw new Error('Missing SANITY_STUDIO_PROJECT_ID environment variable')
@@ -71,6 +74,20 @@ interface StudioWorkspaceOptions {
 const TRANSLATABLE_TYPES: string[] = Object.values(PageTypeName)
 
 /**
+ * The translation plugin adds templates for each translatable type: one per
+ * language (`page-en`, `page-it`, …) and `page-parameterized`. Only the
+ * language lists in the structure use them, so a document created under
+ * Italiano is Italian. Everywhere else, including the global Create menu,
+ * the type's own template is enough: it starts the document in English.
+ */
+const LANGUAGE_TEMPLATE_IDS: ReadonlySet<string> = new Set(
+  TRANSLATABLE_TYPES.flatMap(type => [
+    `${type}-parameterized`,
+    ...STUDIO_LANGUAGES.map(language => `${type}-${language.id}`),
+  ])
+)
+
+/**
  * Every dataset shares every plugin, schema and document rule — only the
  * dataset, the preview target and whether translations are enabled differ.
  */
@@ -114,17 +131,14 @@ const createWorkspace = ({
     ...(i18n
       ? [
           documentInternationalization({
-            supportedLanguages: [
-              { id: Locale.English, title: 'English' },
-              { id: Locale.Italian, title: 'Italiano' },
-            ],
+            // English first: it is the default language.
+            supportedLanguages: [...STUDIO_LANGUAGES],
             schemaTypes: TRANSLATABLE_TYPES,
             languageField: LANGUAGE_FIELD,
             callback: prefixTranslationSlug,
-            // One "Create" entry per type: the plugin's per-language templates
-            // would list every type twice. A new document's language is set
-            // from its Translations menu instead.
-            addTemplates: false,
+            // `addTemplates` is left on for the structure's language lists;
+            // `newDocumentOptions` below keeps the templates out of every
+            // other Create menu.
           }),
         ]
       : []),
@@ -135,12 +149,20 @@ const createWorkspace = ({
 
   document: {
     newDocumentOptions: (prev, { creationContext }) => {
+      if (creationContext.type === 'structure') {
+        return prev
+      }
+
+      const options = prev.filter(
+        template => !LANGUAGE_TEMPLATE_IDS.has(template.templateId)
+      )
+
       if (creationContext.type === 'global') {
-        return prev.filter(
-          template => !SINGLETON_TYPES.has(template.templateId || '')
+        return options.filter(
+          template => !SINGLETON_TYPES.has(template.templateId)
         )
       }
-      return prev
+      return options
     },
     actions: (prev, context) => {
       // Deleting a translation through the plugin's action also removes it
@@ -164,11 +186,6 @@ const createWorkspace = ({
   schema: {
     types: i18n ? withI18nFields(schemaTypes) : schemaTypes,
   },
-
-  // The content-language switch that filters every document list.
-  ...(i18n
-    ? { studio: { components: { navbar: NavbarWithLocaleSwitch } } }
-    : {}),
 })
 
 const WORKSPACES: Record<SanityDataset, StudioWorkspaceOptions> = {
